@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phone Sword Controller</title>
+</head>
+<body style="font-family: system-ui, sans-serif; text-align: center; padding: 20px;">
+  <h1>🗡️ Phone Sword Controller</h1>
+  <p>Tap the button, allow motion access, then move your phone like a sword.</p>
+  <button id="startBtn" style="font-size: 1.2em; padding: 10px 20px;">
+    Start Motion
+  </button>
+  <p id="status">Not started</p>
+
+  <script>
+    const MAC_IP = "192.168.1.42"; // <-- PUT YOUR MAC IP HERE
+    let sending = false;
+
+    async function startMotion() {
+      // iOS requires permission request
+      if (typeof DeviceMotionEvent !== "undefined" &&
+          typeof DeviceMotionEvent.requestPermission === "function") {
+        try {
+          const resp = await DeviceMotionEvent.requestPermission();
+          if (resp !== "granted") {
+            document.getElementById("status").textContent = "Motion permission denied";
+            return;
+          }
+        } catch (e) {
+          document.getElementById("status").textContent = "Permission error: " + e;
+          return;
+        }
+      }
+
+      sending = true;
+      document.getElementById("status").textContent = "Sending orientation to Unity...";
+    }
+
+    document.getElementById("startBtn").addEventListener("click", startMotion);
+
+    window.addEventListener("deviceorientation", (e) => {
+      if (!sending) return;
+
+      const pitch = (e.beta  || 0).toFixed(1);  // front/back
+      const yaw   = (e.gamma || 0).toFixed(1);  // left/right
+      const roll  = (e.alpha || 0).toFixed(1);  // compass
+
+      const url = `http://${MAC_IP}:8080/gyro/?p=${pitch}&y=${yaw}&r=${roll}`;
+
+      // fire-and-forget; no need to await
+      fetch(url).catch(() => {});
+    });
+  </script>
+</body>
+</html>
